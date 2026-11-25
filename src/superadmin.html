@@ -964,7 +964,7 @@
     const lines = [
       h('p', null, 'Entorno: ', h('strong', null, c.mode === 'production' ? 'Producción (cobros reales)' : 'Pruebas (sandbox, sin cobros reales)'), ' · ',
         c.ready ? h('span', { class: 'state activa' }, 'Configurado') : h('span', { class: 'state vencida' }, 'Falta configurar')),
-      c.merchantLabel ? h('p', null, 'Los clientes ven el cobro a nombre de ', h('strong', null, c.merchantLabel), ' (así aparece en su extracto).') : null,
+      c.merchantLabel ? h('p', null, 'Los documentos y la página de pago dicen que el cobro lo hace ', h('strong', null, c.merchantLabel), ' (texto fijo de src/legal/owner.js; «Probar conexión» lo compara con el nombre que da Openpay).') : null,
       !c.ready && c.missing && c.missing.length ? h('p', null, 'Falta en Cloudflare: ', h('span', { class: 'mono' }, c.missing.join(' · '))) : null,
       d.verification ? h('p', null, 'Código para verificar el aviso en el panel de Openpay: ', h('strong', { class: 'mono' }, d.verification.code), ` (recibido ${dateTime(d.verification.at)})`) : h('p', { class: 'muted' }, 'Openpay todavía no ha enviado el código de verificación del aviso (llega al configurar el webhook en su panel).'),
       h('p', { class: 'muted' }, 'Dirección del aviso para Openpay: ', h('span', { class: 'mono' }, location.origin + '/api/billing/openpay'), ' (con el usuario y la contraseña guardados en Cloudflare).'),
@@ -974,7 +974,10 @@
           out.textContent = 'Consultando a Openpay…'
           try {
             const r = await api('/api/sa/billing/test', { json: {} })
-            out.textContent = `Conectado con Openpay (${r.mode === 'production' ? 'producción' : 'pruebas'}): comercio «${r.name || r.merchant}», estado ${r.status || '—'}. No se cobró nada.`
+            const fold = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/gi, '').toLowerCase()
+            const differs = r.name && c.merchantLabel && !fold(r.name).includes(fold(c.merchantLabel)) && !fold(c.merchantLabel).includes(fold(r.name))
+            out.textContent = `Conectado con Openpay (${r.mode === 'production' ? 'producción' : 'pruebas'}): comercio «${r.name || r.merchant}», estado ${r.status || '—'}. No se cobró nada.` +
+              (differs ? ` ⚠ Openpay dice «${r.name}» y los documentos dicen «${c.merchantLabel}»: corrige src/legal/owner.js para que coincidan.` : '')
           } catch (err) { out.textContent = 'No se pudo conectar: ' + err.message }
         } }, 'Probar conexión con Openpay'),
         h('span', { class: 'small', id: 'opTestOut' }))
