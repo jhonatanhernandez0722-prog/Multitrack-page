@@ -11,6 +11,7 @@
  */
 import worker from '../src/index.js'
 import { FakeBucket, audio, makeZip } from './fakes.mjs'
+import { EFFECTIVE_1_0 } from '../src/legal/documents.js'
 
 let failures = 0
 const ok = (cond, msg) => {
@@ -23,6 +24,8 @@ const ACCOUNTS = { 'jwt-admin': { email: 'admin@iglesia.com', admin: true }, 'jw
 const consentLog = []
 const rpcCalls = []
 let sqlInstalled = true
+// Fallos seguidos de Neon al leer las aceptaciones (como al despertar la base).
+let neonFailures = 0
 globalThis.fetch = async (url, init = {}) => {
   const u = String(url)
   const jwt = String(init.headers?.authorization || '').replace(/^Bearer /, '')
@@ -51,6 +54,10 @@ globalThis.fetch = async (url, init = {}) => {
     }
     return reply(rows.map((r) => ({ event_id: r.event_id, document: r.document, action: r.action, version: r.version, recorded_at: r.recorded_at, row_hash: r.row_hash })))
   }
+  if (name === 'gosen_my_consents' && neonFailures > 0) {
+    neonFailures--
+    return reply({ message: 'connection timeout' }, 503)
+  }
   if (name === 'gosen_my_consents') {
     const out = []
     for (const doc of ['privacidad', 'terminos']) {
@@ -72,6 +79,8 @@ globalThis.fetch = async (url, init = {}) => {
 }
 
 const TODAY = new Date().toISOString().slice(0, 10)
+// La versión 1.0 tiene fecha fija en documents.js; sin ella, rige la de LEGAL_PREVIEW (hoy).
+const EFFECTIVE = EFFECTIVE_1_0 ?? TODAY
 const COMPLETE = { name: 'Comunidad Cristiana Gosen Barranquilla', nit: '900.000.000-1', address: 'Calle 1 # 2-3', email: 'datos@iglesia.test' }
 const bucket = new FakeBucket()
 const draftEnv = { TRACKS: bucket, AUTH_URL: 'https://a.neonauth.test/neondb/auth', DATA_API_URL: 'https://a.apirest.test/neondb/rest/v1', MAX_TOTAL_BYTES: '0', MAX_FILE_BYTES: '2147483648', LEGAL_PREVIEW: JSON.stringify({ owner: { email: null } }) }
@@ -110,7 +119,7 @@ console.log('Documentos legales (públicos, con versiones)')
 
   const live = await jsonOf(await call(liveEnv, 'GET', '/api/legal', { token: null }))
   const terms = live.documents.find((d) => d.id === 'terminos')
-  ok(live.active === true && terms.status === 'vigente' && terms.effective === TODAY && /^[0-9a-f]{64}$/.test(terms.sha256), 'con los datos completos y la fecha: vigentes, con fecha y huella')
+  ok(live.active === true && terms.status === 'vigente' && terms.effective === EFFECTIVE && /^[0-9a-f]{64}$/.test(terms.sha256), 'con los datos completos y la fecha: vigentes, con fecha y huella')
   const page = await (await call(liveEnv, 'GET', '/legal/terminos/1.0', { token: null })).text()
   ok(page.includes(terms.sha256) && page.includes('900.000.000-1') && !page.includes('pendiente de confirmar'), 'la página muestra la misma huella que se registra al aceptar, y los datos del responsable')
   const priv = await (await call(liveEnv, 'GET', '/legal/privacidad', { token: null })).text()
@@ -201,7 +210,7 @@ const op = () => crypto.randomUUID()
 
   await call(liveEnv, 'POST', '/api/legal/accept', { body: { operation: op(), channel: 'panel-web:inicio-sesion', accept: [{ document: 'terminos', version: T.version, sha256: T.sha256 }] } })
   const rec = consentLog.at(-1)
-  ok(rec.document === 'terminos' && rec.version === T.version && rec.sha256 === T.sha256 && rec.effective === TODAY && rec.channel === 'panel-web:inicio-sesion' && rec.action === 'acepta', 'cada aceptación queda con su documento, versión exacta, huella, vigencia, formulario y resultado')
+  ok(rec.document === 'terminos' && rec.version === T.version && rec.sha256 === T.sha256 && rec.effective === EFFECTIVE && rec.channel === 'panel-web:inicio-sesion' && rec.action === 'acepta', 'cada aceptación queda con su documento, versión exacta, huella, vigencia, formulario y resultado')
   const sent = rpcCalls.filter((c) => c.name === 'gosen_record_consent').at(-1).body
   ok(Object.keys(sent).sort().join(',') === 'p_channel,p_items,p_operation,p_trace' && !JSON.stringify(sent).match(/password|user-agent|"ip"|card/i), 'al registro solo va lo necesario (sin contraseña, IP ni navegador): la cuenta la pone la base con el token')
   ok(!!(await bucket.head(`system/consent-anchors/${rec.recorded_at}_${rec.event_id}`)), 'cada registro deja un anclaje de su huella fuera de la base (sin datos personales)')
@@ -238,6 +247,16 @@ const op = () => crypto.randomUUID()
   const miss = await jsonOf(await call(liveEnv, 'GET', '/api/legal/status'))
   ok(miss.ok === false && miss.code === 'sql-missing' && /legal-consentimientos\.sql/.test(miss.error), 'si falta el SQL en Neon, lo dice claro (no se finge una aceptación)')
   sqlInstalled = true
+
+  // Admin que ya aceptó (los términos siguen aceptados; vuelve a aceptar la privacidad que retiró).
+  await call(liveEnv, 'POST', '/api/legal/accept', { body: { operation: op(), channel: 'panel-web:nueva-version', accept: [{ document: 'privacidad', version: P.version, sha256: P.sha256 }] } })
+  neonFailures = 2
+  ok((await call(liveEnv, 'POST', '/api/panel-session')).status === 200, 'si Neon falla al despertar, se reintenta y el panel abre sin pedir otra vez la aceptación')
+  neonFailures = 99
+  const down = await call(liveEnv, 'POST', '/api/panel-session')
+  const downBody = await jsonOf(down)
+  ok(down.status === 503 && downBody.code === 'neon' && !downBody.documents, 'si Neon no responde, es un error de conexión (503), no un «acepta otra vez» (428)')
+  neonFailures = 0
 }
 
 console.log(failures ? `\n${failures} comprobación(es) fallaron` : '\nTodas las comprobaciones pasaron')

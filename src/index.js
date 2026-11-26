@@ -563,7 +563,14 @@ async function downloadLinks(env, key, me, bearer) {
   if (!can(me, 'biblioteca')) return json({ error: planMessage(me, 'biblioteca'), code: 'plan' }, 403)
   const head = await env.TRACKS.head(key)
   if (!head) return json({ error: 'No existe' }, 404)
-  const consentOk = bearer.startsWith('gps.') ? await claimsCurrent(env, me.legal, me.email, me.iat) : (await consentState(env, bearer)).ok
+  let consentOk
+  if (bearer.startsWith('gps.')) consentOk = await claimsCurrent(env, me.legal, me.email, me.iat)
+  else {
+    const st = await consentState(env, bearer)
+    // Si Neon no respondió, es un error de conexión (no una aceptación que falte).
+    if (st.code === 'neon') return json({ error: st.error, code: 'neon' }, st.status === 401 ? 401 : 503)
+    consentOk = st.ok
+  }
   if (!consentOk) {
     return json({ error: 'Para descargar, acepta los términos y la política de privacidad vigentes (vuelve a entrar al panel).', code: 'consent-required' }, 428)
   }
@@ -836,6 +843,8 @@ export default {
       }
       // Con los documentos en vigor, el panel se usa tras aceptar términos y privacidad (se valida aquí).
       const consent = await consentState(env, bearer)
+      // Si Neon no respondió (p. ej. al despertar), no se piden de nuevo las aceptaciones: es un error de conexión.
+      if (consent.code === 'neon') return json({ error: consent.error, code: 'neon' }, consent.status === 401 ? 401 : 503)
       if (!consent.ok) {
         return json({ error: consent.error || 'Para usar el panel, acepta los términos y la política de privacidad vigentes.', code: consent.code || 'consent-required', documents: consent.documents }, 428)
       }

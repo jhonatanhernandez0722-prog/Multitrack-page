@@ -272,9 +272,14 @@ export async function consentState(env, jwt) {
   const { active, documents } = await legalSummary(env)
   const required = documents.filter((d) => CONSENT_DOCUMENTS.includes(d.id))
   if (!active) return { ok: true, active: false, documents: required.map((d) => ({ ...d, accepted: null })) }
-  const res = await neonRpc(env, jwt, 'gosen_my_consents')
+  // Neon se suspende sin uso y la primera consulta al despertar puede fallar: se reintenta antes de rendirse.
+  let res = await neonRpc(env, jwt, 'gosen_my_consents')
+  for (let i = 1; i <= 2 && res.error && !(res.status >= 400 && res.status < 500); i++) {
+    await new Promise((r) => setTimeout(r, 700 * i))
+    res = await neonRpc(env, jwt, 'gosen_my_consents')
+  }
   if (res.missing) return { ok: false, active: true, error: SQL_MISSING, code: 'sql-missing', documents: required.map((d) => ({ ...d, accepted: false })) }
-  if (res.error) return { ok: false, active: true, error: res.error, code: 'neon', documents: required.map((d) => ({ ...d, accepted: false })) }
+  if (res.error) return { ok: false, active: true, error: res.error, code: 'neon', status: res.status, documents: required.map((d) => ({ ...d, accepted: false })) }
   const rows = Array.isArray(res.data) ? res.data : []
   const out = required.map((d) => {
     const last = rows.find((r) => r.document === d.id)

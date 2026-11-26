@@ -129,6 +129,7 @@
   .legal-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; font-size: 13px; }
   .legal-links a, .legal-links button { color: var(--text-3); background: none; border: 0; padding: 0; font: inherit; cursor: pointer; text-decoration: underline; }
   .sidebar-footer .legal-links { justify-content: flex-start; margin-top: 8px; }
+  .mobile-legal { display: none !important; margin: 28px 0 8px; }
   .privacy-table { width: 100%; border-collapse: collapse; font-size: 13px; }
   .privacy-table th, .privacy-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
   .privacy-table th { color: var(--text-3); font-family: var(--font-label); letter-spacing: 0.06em; text-transform: uppercase; font-size: 12px; }
@@ -339,7 +340,20 @@
   }
   @media (max-width: 600px) {
     .app-shell { display: block; height: auto; min-height: 100vh; }
-    .sidebar { display: none; }
+    /* En el celular el menú es una barra de pestañas arriba (se desliza de lado). */
+    .sidebar {
+      position: sticky; top: 0; z-index: 20; flex-direction: row; align-items: center; gap: 4px;
+      padding: 8px 10px; border-right: 0; border-bottom: 1px solid var(--line);
+      overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+    }
+    .sidebar::-webkit-scrollbar { display: none; }
+    .sidebar .brand, .sidebar .nav-group-label, .sidebar .sidebar-footer { display: none; }
+    .sidebar nav, .sidebar .nav-list, .sidebar .nav-list li { display: contents; }
+    .sidebar .nav-item { flex: 0 0 auto; width: auto; min-height: 40px; margin: 0; padding: 0 12px; gap: 6px; justify-content: flex-start; font-size: 14px; white-space: nowrap; }
+    .sidebar .nav-item span:last-child { display: inline; }
+    .sidebar .nav-item.active::before { display: none; }
+    .sidebar .nav-item svg.i { width: 18px; height: 18px; }
+    .mobile-legal { display: flex !important; }
     .app-main { min-height: 100vh; overflow: visible; padding: 20px 16px 32px; }
     .topbar h1 { font-size: 24px; }
     .card { padding: 18px 16px; }
@@ -614,6 +628,13 @@
       <div class="library-actions"><button class="btn" type="button" id="otherSessions">Cerrar sesión en los demás dispositivos</button><button class="btn" type="button" id="privacyBtn2">Privacidad y aceptaciones</button></div>
       <p id="sessMsg" class="muted small" role="status"></p>
     </section>
+    <nav class="legal-links mobile-legal" aria-label="Documentos legales">
+      <a href="/legal/terminos" target="_blank" rel="noopener">Términos</a>
+      <a href="/legal/privacidad" target="_blank" rel="noopener">Privacidad</a>
+      <a href="/legal/cookies" target="_blank" rel="noopener">Cookies</a>
+      <a href="/legal/reembolsos" target="_blank" rel="noopener">Reembolsos</a>
+      <button type="button" data-privacy-settings>Configurar cookies</button>
+    </nav>
   </main>
 
 <dialog id="totpDialog" class="metadata-dialog" aria-labelledby="totpHeading" style="width: min(420px, calc(100% - 28px))">
@@ -811,6 +832,14 @@
         r = await fetch('/api/panel-session', { method: 'POST', headers: { authorization: 'Bearer ' + jwt, 'x-gosen-totp': code } })
       }
       if (r.status === 401) { logout('No se pudo verificar tu cuenta. Entra otra vez.'); throw new Error('Sesión caducada.') }
+      if (r.status === 503) {
+        const d = await r.json().catch(() => ({}))
+        if (d.code === 'neon') {
+          const err = new Error(d.error || 'No se pudo contactar la base de datos.')
+          err.code = 'neon'
+          throw err
+        }
+      }
       if (r.status === 428) {
         // Faltan aceptaciones (o hay una versión nueva): se piden antes de seguir.
         const d = await r.json().catch(() => ({}))
@@ -968,7 +997,13 @@
     try {
       const who = await neonApi('/api/me')
       if (!who.admin) return logout('Esta cuenta no es de administrador.')
-      const legal = await neonApi('/api/legal/status')
+      let legal = await neonApi('/api/legal/status')
+      // Neon puede tardar en despertar: un error de conexión no es una aceptación pendiente.
+      for (let i = 1; i <= 2 && legal.code === 'neon'; i++) {
+        await new Promise((r) => setTimeout(r, 1500 * i))
+        legal = await neonApi('/api/legal/status')
+      }
+      if (legal.code === 'neon') return offline(legal.error)
       if (legal.active && !legal.ok) return showConsent(legal)
       const me = await api('/api/me')
       if (!me.admin) return logout('Esta cuenta no es de administrador.')
@@ -983,8 +1018,17 @@
       if (view && view.load) view.load()
     } catch (err) {
       if (err.code === 'consent-required') return
+      if (err.code === 'neon') return offline(err.message)
       logout(err.message)
     }
+  }
+  /** Sin conexión con la base: se avisa sin cerrar la sesión (al reintentar, sigue donde estaba). */
+  function offline(msg) {
+    $('panel').classList.add('hide')
+    $('consentForm').classList.add('hide')
+    $('login').classList.remove('hide')
+    $('loginForm').classList.remove('hide')
+    showError((msg || 'No se pudo contactar la base de datos.') + ' Pulsa «Entrar» o recarga la página en unos segundos.')
   }
 
   // --- Almacenamiento y lista ------------------------------------------------
@@ -1990,8 +2034,11 @@
     for (const a of document.querySelectorAll('.nav-item[data-view]')) {
       const on = a.dataset.view === name
       a.classList.toggle('active', on)
-      if (on) a.setAttribute('aria-current', 'page')
-      else a.removeAttribute('aria-current')
+      if (on) {
+        a.setAttribute('aria-current', 'page')
+        // En el celular las secciones van en una barra que se desliza: la elegida queda a la vista.
+        if (a.offsetParent) a.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+      } else a.removeAttribute('aria-current')
     }
     $('viewEyebrow').textContent = VIEWS[name].eyebrow
     $('viewTitle').textContent = VIEWS[name].title
