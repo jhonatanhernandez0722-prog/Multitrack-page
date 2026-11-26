@@ -889,7 +889,7 @@
     const d = await r.json().catch(() => ({}))
     if (r.status === 401) logout('Tu sesión caducó. Entra otra vez.')
     if (!r.ok) {
-      const err = new Error(d.error || 'Error ' + r.status)
+      const err = new Error(r.status === 401 ? 'Tu sesión caducó. Entra otra vez.' : d.error || 'Error ' + r.status)
       err.code = d.code
       throw err
     }

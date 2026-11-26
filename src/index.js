@@ -187,6 +187,8 @@ async function panelAccess(env, token) {
   }
 }
 
+const NEON_DOWN = 'No se pudo contactar la base de datos. Intenta de nuevo en unos segundos.'
+
 async function access(req, env) {
   const jwt = (req.headers.get('authorization') || '').replace(/^Bearer /, '')
   if (!jwt) return null
@@ -194,13 +196,34 @@ async function access(req, env) {
   const now = Date.now()
   const hit = accessCache.get(jwt)
   if (hit && hit.until > now) return hit.access
-  const r = await fetch(`${env.DATA_API_URL}/rpc/gosen_my_access`, {
-    method: 'POST',
-    headers: { authorization: `Bearer ${jwt}`, 'content-type': 'application/json' },
-    body: '{}'
-  })
-  if (!r.ok) return null
-  const a = await r.json()
+  // Neon puede fallar un momento (al despertar o por un error pasajero): se reintenta, y si sigue fallando
+  // se distingue «la cuenta no tiene acceso» (401/403) de «la base no respondió» ({down}), que no cierra la sesión.
+  let r = null
+  let text = ''
+  for (let i = 0; i < 3; i++) {
+    try {
+      r = await fetch(`${env.DATA_API_URL}/rpc/gosen_my_access`, {
+        method: 'POST',
+        headers: { authorization: `Bearer ${jwt}`, 'content-type': 'application/json' },
+        body: '{}'
+      })
+      text = await r.text()
+    } catch (err) {
+      r = null
+      text = String(err?.message || err)
+    }
+    if (r?.ok) break
+    // Para diagnosticar (sin el token): qué respondió Neon.
+    console.log(`neon gosen_my_access ${r ? r.status : 'sin conexión'} (intento ${i + 1}): ${text.slice(0, 300)}`)
+    if (i < 2) await new Promise((res) => setTimeout(res, 350 * (i + 1)))
+  }
+  if (!r?.ok) return r && (r.status === 401 || r.status === 403) ? null : { down: true }
+  let a = null
+  try {
+    a = JSON.parse(text)
+  } catch {
+    return { down: true }
+  }
   const ok = a && a.allowed ? a : null
   const exp = jwtExpiry(jwt)
   if (ok && exp > now) {
@@ -703,6 +726,7 @@ export default {
       if (!token) return json({ error: 'Inicia sesión' }, 401)
       const who = await access(new Request(req.url, { headers: { authorization: `Bearer ${token}` } }), env)
       if (!who) return json({ error: 'Inicia sesión' }, 401)
+      if (who.down) return json({ error: NEON_DOWN, code: 'neon' }, 503)
       if (!who.admin && who.tag !== 'consola') return json({ error: 'Solo el administrador y el equipo de consola' }, 403)
       if (!env.LIVE) return json({ error: 'El control en vivo no está activado en la nube' }, 503)
       const room = env.LIVE.get(env.LIVE.idFromName(who.church?.id ? `iglesia:${who.church.id}` : String(who.email || token.split('.')[1] || 'admin')))
@@ -715,6 +739,7 @@ export default {
       if (!token) return json({ error: 'Inicia sesión' }, 401)
       const who = await access(new Request(req.url, { headers: { authorization: `Bearer ${token}` } }), env)
       if (!who) return json({ error: 'Inicia sesión' }, 401)
+      if (who.down) return json({ error: NEON_DOWN, code: 'neon' }, 503)
       if (!env.REHEARSAL) return json({ error: 'El modo ensayo no está activado en la nube' }, 503)
       if (!can(who, 'ensayo_multiple')) return json({ error: planMessage(who, 'ensayo_multiple'), code: 'plan' }, 403)
       // Una sala por iglesia: los ensayos de una no se ven en otra.
@@ -739,6 +764,7 @@ export default {
 
     const me = await access(req, env)
     if (!me) return json({ error: 'Sin acceso' }, 401)
+    if (me.down) return json({ error: NEON_DOWN, code: 'neon' }, 503)
     const bearer = (req.headers.get('authorization') || '').replace(/^Bearer /, '')
     const church = churchOf(me)
     /** ¿Esta clave es de la iglesia de la sesión? (si no, se responde como si no existiera) */

@@ -26,6 +26,7 @@ const rpcCalls = []
 let sqlInstalled = true
 // Fallos seguidos de Neon al leer las aceptaciones (como al despertar la base).
 let neonFailures = 0
+let accessFailures = 0
 globalThis.fetch = async (url, init = {}) => {
   const u = String(url)
   const jwt = String(init.headers?.authorization || '').replace(/^Bearer /, '')
@@ -34,6 +35,10 @@ globalThis.fetch = async (url, init = {}) => {
   const name = u.split('/rpc/')[1]
   if (name) rpcCalls.push({ name, body })
   const reply = (data, status = 200) => new Response(JSON.stringify(data), { status })
+  if (name === 'gosen_my_access' && accessFailures > 0) {
+    accessFailures--
+    return reply({ message: 'connection timeout' }, 503)
+  }
   if (name === 'gosen_my_access') return reply(acc ? { allowed: true, admin: acc.admin, email: acc.email } : { allowed: false })
   if (name?.startsWith('gosen_consent') || name === 'gosen_record_consent' || name === 'gosen_my_consents') {
     if (!sqlInstalled) return reply({ code: 'PGRST202', message: `Could not find the function public.${name}` }, 404)
@@ -257,6 +262,16 @@ const op = () => crypto.randomUUID()
   const downBody = await jsonOf(down)
   ok(down.status === 503 && downBody.code === 'neon' && !downBody.documents, 'si Neon no responde, es un error de conexión (503), no un «acepta otra vez» (428)')
   neonFailures = 0
+
+  // Al comprobar la cuenta: un fallo pasajero de Neon se reintenta; si sigue, es «sin conexión», no «sin acceso».
+  accessFailures = 1
+  ok((await call(liveEnv, 'GET', '/api/legal/status', { token: 'jwt-ana-2' })).status === 401, 'una cuenta que Neon no reconoce sigue sin acceso (401)')
+  accessFailures = 2
+  ok((await call(liveEnv, 'POST', '/api/panel-session', { token: 'jwt-admin' })).status === 200, 'si Neon falla un momento al comprobar la cuenta, se reintenta y entra')
+  accessFailures = 99
+  const gone = await call(liveEnv, 'POST', '/api/panel-session', { token: 'jwt-admin' })
+  ok(gone.status === 503 && (await jsonOf(gone)).code === 'neon', 'si Neon no responde al comprobar la cuenta, es un error de conexión (503), no «Sin acceso» (401)')
+  accessFailures = 0
 }
 
 console.log(failures ? `\n${failures} comprobación(es) fallaron` : '\nTodas las comprobaciones pasaron')
