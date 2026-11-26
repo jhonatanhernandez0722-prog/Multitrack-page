@@ -605,24 +605,6 @@
     </section>
 
     <section class="card view-security">
-      <div class="card-head"><h2>Verificación en dos pasos</h2><span id="tfState" class="chip"></span></div>
-      <p class="muted small">Recomendada para administradores: además de la contraseña, el panel te pedirá el código de una app de autenticación (Google Authenticator, Microsoft Authenticator u otra).</p>
-      <div id="tfOff">
-        <button class="btn primary" type="button" id="tfStart">Activar</button>
-        <div id="tfEnroll" class="hide" style="margin-top: 12px">
-          <p>En tu celular, agrega una cuenta en la app de autenticación con esta clave:</p>
-          <div class="secret" id="tfSecret"></div>
-          <p style="margin: 10px 0 6px"><a id="tfLink" href="#">Abrir en la app de autenticación (desde el celular)</a></p>
-          <div class="library-actions"><input id="tfCode" class="input" inputmode="numeric" maxlength="6" placeholder="Código de 6 dígitos" /><button class="btn primary small" type="button" id="tfConfirm">Confirmar</button></div>
-        </div>
-        <div id="tfCodes" class="hide" style="margin-top: 12px"><p><strong>Códigos de recuperación</strong> (guárdalos; cada uno sirve una vez y no se volverán a mostrar):</p><div class="recovery" id="tfCodeList"></div></div>
-      </div>
-      <div id="tfOn" class="hide">
-        <div class="library-actions"><input id="tfOffCode" class="input" inputmode="numeric" maxlength="11" placeholder="Código para desactivar" /><button class="btn small" type="button" id="tfDisable">Desactivar</button></div>
-      </div>
-      <p id="tfMsg" class="muted small" role="status"></p>
-    </section>
-    <section class="card view-security">
       <div class="card-head"><h2>Sesiones y privacidad</h2></div>
       <p class="muted small">Si perdiste un equipo o compartiste tu contraseña, cierra la sesión en todos los demás dispositivos y cambia la contraseña.</p>
       <div class="library-actions"><button class="btn" type="button" id="otherSessions">Cerrar sesión en los demás dispositivos</button><button class="btn" type="button" id="privacyBtn2">Privacidad y aceptaciones</button></div>
@@ -638,15 +620,6 @@
   </main>
 </div>
 
-<!-- Fuera del panel: se pide al entrar, cuando el panel todavía está oculto. -->
-<dialog id="totpDialog" class="metadata-dialog" aria-labelledby="totpHeading" style="width: min(420px, calc(100% - 28px))">
-  <form method="dialog" class="metadata-form" id="totpForm">
-    <div class="dialog-head"><h2 id="totpHeading">Código de verificación</h2></div>
-    <p class="muted small" id="totpText">Escribe el código de 6 dígitos de tu app de autenticación (o un código de recuperación).</p>
-    <input id="totpInput" class="input" inputmode="numeric" autocomplete="one-time-code" maxlength="11" required />
-    <div class="dialog-actions"><button class="btn" value="cancel" formnovalidate>Salir</button><button class="btn primary" value="ok" id="totpOk">Entrar</button></div>
-  </form>
-</dialog>
 
 <dialog id="downloadDialog" class="metadata-dialog" aria-labelledby="downloadHeading">
   <form method="dialog" class="metadata-form">
@@ -823,15 +796,7 @@
         logout('Tu sesión caducó. Entra otra vez.')
         throw new Error('Sesión caducada.')
       }
-      let r = await fetch('/api/panel-session', { method: 'POST', headers: { authorization: 'Bearer ' + jwt } })
-      // Con la verificación en dos pasos activa, el panel pide el código (y lo reintenta si fue malo).
-      for (let tries = 0; r.status === 401 && tries < 5; tries++) {
-        const d = await r.clone().json().catch(() => ({}))
-        if (d.code !== '2fa-required' && d.code !== '2fa-bad') break
-        const code = await askTotp(d.code === '2fa-bad' ? d.error : '')
-        if (!code) { logout(''); throw new Error('Se canceló la verificación.') }
-        r = await fetch('/api/panel-session', { method: 'POST', headers: { authorization: 'Bearer ' + jwt, 'x-gosen-totp': code } })
-      }
+      const r = await fetch('/api/panel-session', { method: 'POST', headers: { authorization: 'Bearer ' + jwt } })
       if (r.status === 401) { logout('No se pudo verificar tu cuenta. Entra otra vez.'); throw new Error('Sesión caducada.') }
       if (r.status === 503) {
         const d = await r.json().catch(() => ({}))
@@ -855,18 +820,6 @@
     })().finally(() => { renewing = null })
     return renewing
   }
-  /** Pide el código de la app de autenticación (devuelve '' si la persona cancela). */
-  function askTotp(error) {
-    return new Promise((resolve) => {
-      const dlg = $('totpDialog')
-      $('totpInput').value = ''
-      $('totpText').textContent = error || 'Escribe el código de 6 dígitos de tu app de autenticación (o un código de recuperación).'
-      dlg.onclose = () => resolve(dlg.returnValue === 'ok' ? $('totpInput').value.trim() : '')
-      dlg.showModal()
-      setTimeout(() => $('totpInput').focus(), 30)
-    })
-  }
-
   async function api(path, opts = {}) {
     const r = await fetch(path, { ...opts, headers: { authorization: 'Bearer ' + (await token()), ...(opts.headers || {}) } })
     const d = await r.json().catch(() => ({}))
@@ -1364,43 +1317,6 @@
     }
   }
 
-  async function loadSecurity() {
-    try {
-      const st = await neonApi('/api/2fa')
-      $('tfState').textContent = st.enabled ? 'Activa' : 'Desactivada'
-      $('tfState').className = 'chip' + (st.enabled ? ' on' : '')
-      $('tfOn').classList.toggle('hide', !st.enabled)
-      $('tfOff').classList.toggle('hide', st.enabled)
-      $('tfMsg').textContent = st.enabled && st.recovery_left != null ? `Te quedan ${st.recovery_left} códigos de recuperación.` : ''
-    } catch (err) { $('tfMsg').textContent = err.message }
-  }
-  $('tfStart').onclick = async () => {
-    try {
-      const d = await neonApi('/api/2fa/enroll', { method: 'POST', body: '{}' })
-      $('tfSecret').textContent = d.secret.replace(/(.{4})/g, '$1 ').trim()
-      $('tfLink').href = d.uri
-      $('tfEnroll').classList.remove('hide')
-    } catch (err) { $('tfMsg').textContent = err.message }
-  }
-  $('tfConfirm').onclick = async () => {
-    try {
-      const d = await neonApi('/api/2fa/confirm', { method: 'POST', body: JSON.stringify({ code: $('tfCode').value }) })
-      if (!d.ok) throw new Error(d.error)
-      $('tfEnroll').classList.add('hide')
-      $('tfCodeList').replaceChildren(...d.recovery_codes.map((c) => { const s = document.createElement('span'); s.textContent = c; return s }))
-      $('tfCodes').classList.remove('hide')
-      $('tfMsg').textContent = 'Listo: desde ahora el panel te pedirá el código al entrar.'
-      $('tfState').textContent = 'Activa'
-    } catch (err) { $('tfMsg').textContent = err.message }
-  }
-  $('tfDisable').onclick = async () => {
-    try {
-      const d = await neonApi('/api/2fa/disable', { method: 'POST', body: JSON.stringify({ code: $('tfOffCode').value }) })
-      if (!d.ok) throw new Error(d.error)
-      $('tfOffCode').value = ''
-      loadSecurity()
-    } catch (err) { $('tfMsg').textContent = err.message }
-  }
   $('otherSessions').onclick = async () => {
     if (!confirm('¿Cerrar la sesión en todos tus demás dispositivos (PC, celulares)? Tendrán que volver a entrar.')) return
     try {
@@ -2026,7 +1942,7 @@
     church: { eyebrow: 'Tu iglesia', title: 'Iglesia', load: () => loadChurchView() },
     members: { eyebrow: 'Tu iglesia', title: 'Integrantes', load: () => loadMembers() },
     subscription: { eyebrow: 'Tu iglesia', title: 'Mi suscripción', load: () => loadSubscription() },
-    security: { eyebrow: 'Tu cuenta', title: 'Seguridad', load: () => loadSecurity() }
+    security: { eyebrow: 'Tu cuenta', title: 'Seguridad' }
   }
   const HASHES = { '#subir': 'upload', '#iglesia': 'church', '#integrantes': 'members', '#suscripcion': 'subscription', '#seguridad': 'security' }
   function showView(name) {

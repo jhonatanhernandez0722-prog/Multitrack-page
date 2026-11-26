@@ -6,7 +6,7 @@
  * ve las iglesias y el cupo → crea una iglesia → registra su pago → genera la invitación del
  * administrador (código, WhatsApp) → cambia un precio → ajustes → registro → respaldo.
  * Iglesia (admin de Alfa, plan Inicial): integrantes y cupos → invitación → Mi suscripción → logo
- * bloqueado por el plan con «Consultar actualización» → activa su 2FA → el panel la pide al entrar.
+ * bloqueado por el plan con «Consultar actualización» → Seguridad sin 2FA → con 2FA en la cuenta, entra sin código.
  * Deja capturas en test-output/.
  *
  * Uso (con el Electron de la app): electron test/saas-ui.cjs
@@ -165,26 +165,19 @@ app.whenReady().then(async () => {
     await a.waitFor(`$('ch_name').value === 'Iglesia Alfa'`, 'perfil')
     ok(await a.js(`$('logoBtn').disabled && !$('personalNote').classList.contains('hide') && !!$('personalNote').querySelector('a[href^="https://wa.me/"]')`), 'el logo propio está bloqueado en Inicial, con «Consultar actualización»')
     await a.js(`document.querySelector('.nav-item[data-view="security"]').click(); 0`)
-    await a.waitFor(`$('tfState').textContent === 'Desactivada'`, 'seguridad')
-    await a.js(`$('tfStart').click(); 0`)
-    await a.waitFor(`!$('tfEnroll').classList.contains('hide')`, 'activar 2FA')
-    await a.js(`$('tfCode').value = '123456'; $('tfConfirm').click(); 0`)
-    await a.waitFor(`document.querySelectorAll('#tfCodeList span').length === 8`, 'códigos')
-    ok((await db()).twofa['admin@alfa.co'] === true, 'el administrador activa su verificación en dos pasos (recomendada)')
+    await a.waitFor(`document.querySelector('.app-main').dataset.view === 'security'`, 'seguridad')
+    ok(await a.js(`!/dos pasos/i.test(document.querySelector('.app-main').innerText) && !!$('otherSessions')`), 'Seguridad del panel: sesiones y privacidad, sin verificación en dos pasos (es solo de Superadmin)')
     await a.shot('saas-iglesia-seguridad')
     ok(a.errors.length === 0, `sin errores en la consola${a.errors.length ? ': ' + a.errors.join(' | ') : ''}`)
     a.win.destroy()
 
-    // Al volver a entrar, el panel pide el código.
+    // Aunque la cuenta tenga la 2FA activa (p. ej. también es de Superadmin), el panel de la iglesia no la pide.
+    await fetch(`${base}/__test/twofa?email=${encodeURIComponent('admin@alfa.co')}`)
+    ok((await db()).twofa['admin@alfa.co'] === true, 'la cuenta del admin tiene la 2FA activa')
     const a2 = await open('/admin')
     await a2.js(`localStorage.clear(); $('email').value = 'admin@alfa.co'; $('pass').value = 'x'; $('lbtn').click(); 0`)
-    await a2.waitFor(`$('totpDialog').open`, 'pide el código')
-    // El cuadro tiene que VERSE (si quedara dentro del panel oculto, bloquearía la página sin mostrarse).
-    const box = await a2.js(`(() => { const r = $('totpInput').getBoundingClientRect(); return { w: r.width, h: r.height, top: document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === $('totpInput') } })()`)
-    ok(box.w > 100 && box.h > 20 && box.top, `con la 2FA activa, al entrar el panel pide el código en un cuadro visible donde se puede escribir (${JSON.stringify(box)})`)
-    await a2.js(`$('totpInput').value = '123456'; $('totpOk').click(); 0`)
-    await a2.waitFor(`!$('panel').classList.contains('hide')`, 'entra con el código')
-    ok(true, 'con el código correcto entra')
+    await a2.waitFor(`!$('panel').classList.contains('hide')`, 'entra sin código')
+    ok(await a2.js(`!$('panel').classList.contains('hide') && !document.querySelector('dialog[open]')`), 'con la 2FA activa en la cuenta, el panel de la iglesia entra sin pedir el código')
     a2.win.destroy()
   } catch (err) {
     ok(false, `error: ${err.stack || err.message}`)

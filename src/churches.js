@@ -16,7 +16,7 @@
  *   DELETE /api/church/invitations/<id>
  *   GET    /api/church/subscriptions      → historial de pagos
  *   GET    /api/church/audit              → (Premium) acciones de la iglesia
- *   GET    /api/2fa · POST /api/2fa/enroll · POST /api/2fa/confirm {code} · POST /api/2fa/disable {code}
+ *   /api/2fa…: ya no existe en el panel de la iglesia (la verificación en dos pasos es solo de Superadmin)
  *   POST   /api/sessions/others {cookies} → cierra la sesión en los demás dispositivos (Neon Auth)
  *
  * Superadmin (sesión de Neon + cabecera x-gosen-sa con la sesión de 2FA que entrega /api/sa/login):
@@ -183,17 +183,10 @@ export async function churchApi(req, env, p, me, bearer, h) {
   const call = (fn, args = {}) => neonRpc(env, bearer, fn, args)
   const origin = new URL(req.url).origin
 
-  // Verificación en dos pasos y sesiones: cualquier cuenta.
+  // La verificación en dos pasos se maneja solo desde Superadmin (/api/sa/2fa…). Desde el panel de la iglesia
+  // ya no se activa ni se desactiva (desactivarla aquí quitaría también la de Superadmin, que es la misma).
   if (p === '/api/2fa' || p.startsWith('/api/2fa/')) {
-    if (!neon) return needNeon()
-    if (p === '/api/2fa' && req.method === 'GET') return reply(json, await call('gosen_2fa_status'))
-    if (req.method !== 'POST') return json({ error: 'Método no permitido' }, 405)
-    const limited = await h.overLimit(env, req, 'twofa')
-    if (limited) return limited
-    if (p === '/api/2fa/enroll') return reply(json, await call('gosen_2fa_enroll'))
-    if (p === '/api/2fa/confirm') return reply(json, await call('gosen_2fa_confirm', { p_code: String((await body(req)).code || '') }))
-    if (p === '/api/2fa/disable') return reply(json, await call('gosen_2fa_disable', { p_code: String((await body(req)).code || '') }))
-    return json({ error: 'No existe' }, 404)
+    return json({ error: 'La verificación en dos pasos solo se usa en el panel de Superadmin.', code: '2fa-superadmin' }, 404)
   }
   if (p === '/api/sessions/others' && req.method === 'POST') {
     const limited = await h.overLimit(env, req, 'auth')

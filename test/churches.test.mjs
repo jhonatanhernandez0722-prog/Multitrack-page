@@ -5,7 +5,7 @@
  *  - subidas en la carpeta de la iglesia y dentro de su cuota;
  *  - funciones por plan comprobadas en el servidor (letras, ensayo múltiple, asignación, logo, historial);
  *  - suscripción vencida: sin funciones de la nube, sin borrar nada;
- *  - sesión del panel con 2FA (si la activó) y que se invalida cuando Superadmin cambia la iglesia;
+ *  - sesión del panel (sin 2FA aunque la cuenta la tenga: es solo de Superadmin) y que se invalida cuando Superadmin cambia la iglesia;
  *  - panel de la iglesia (invitaciones, logo) y de Superadmin (sesión de 2FA, uso, comprobantes, respaldo);
  *  - registro de acciones de contenido y límite de intentos.
  *
@@ -226,13 +226,12 @@ console.log('\nPanel de la iglesia')
   ok((await call('POST', '/api/church/invitations', { token: panel.token, body: {} })).status === 401, 'las invitaciones se piden con la sesión de la cuenta (no con la del panel)')
 }
 
-console.log('\nSesión del panel: 2FA e invalidación')
+console.log('\nSesión del panel: sin 2FA e invalidación')
 {
-  const no = await call('POST', '/api/panel-session', { token: 'jwt-beta' })
-  ok(no.status === 401 && (await jsonOf(no)).code === '2fa-required', 'si el admin activó la 2FA, el panel pide el código')
-  ok((await jsonOf(await call('POST', '/api/panel-session', { token: 'jwt-beta', headers: { 'x-gosen-totp': '000000' } }))).code === '2fa-bad', 'un código malo no abre el panel')
-  const s = await jsonOf(await call('POST', '/api/panel-session', { token: 'jwt-beta', headers: { 'x-gosen-totp': '123456' } }))
-  ok(s.token?.startsWith('gps.'), 'con el código correcto se abre')
+  // jwt-beta tiene la 2FA activa (p. ej. por ser también de Superadmin): el panel de la iglesia no la pide.
+  const s = await jsonOf(await call('POST', '/api/panel-session', { token: 'jwt-beta' }))
+  ok(s.token?.startsWith('gps.'), 'el panel de la iglesia abre sin pedir el código de verificación (la 2FA es solo de Superadmin)')
+  ok((await call('POST', '/api/2fa/disable', { token: 'jwt-beta', body: { code: '123456' } })).status === 404, 'desde el panel de la iglesia no se puede activar ni desactivar la 2FA (quitaría la de Superadmin)')
   const viaPanel = (await jsonOf(await call('GET', '/api/tracks', { token: s.token }))).map((x) => x.key)
   ok(viaPanel.join() === `c/${BETA}/3-Beta.zip`, 'la sesión del panel conoce su iglesia y solo ve lo de Beta')
   ok((await call('GET', `/api/file/${enc(`c/${ALFA}/2-Alfa.zip`)}`, { token: s.token })).status === 404, 'y no llega a lo de Alfa')

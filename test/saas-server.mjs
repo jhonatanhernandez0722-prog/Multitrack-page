@@ -340,6 +340,11 @@ http
   .createServer(async (req, res) => {
     const chunks = []
     for await (const c of req) chunks.push(c)
+    if (req.url.startsWith('/__test/twofa?email=')) {
+      db.twofa[decodeURIComponent(req.url.split('=')[1])] = true
+      res.writeHead(200)
+      return res.end('ok')
+    }
     if (req.url === '/__test/db') {
       res.writeHead(200, { 'content-type': 'application/json' })
       return res.end(JSON.stringify({ churches: db.churches, subs: db.subs, invitations: db.invitations, plans: db.plans, settings: db.settings, twofa: db.twofa, trials: db.trials, trialCodes: db.trialCodes, demos: db.demos }))

@@ -855,18 +855,8 @@ export default {
       if ((req.headers.get('authorization') || '').startsWith('Bearer gps.')) return json({ error: 'Inicia sesión otra vez' }, 401)
       const limited = await overLimit(env, req, 'panel')
       if (limited) return limited
-      // Verificación en dos pasos: si la cuenta la activó (recomendada para administradores), se pide aquí.
-      const twofa = await neonRpc(env, bearer, 'gosen_2fa_status')
-      // Si no se pudo saber (y no es que falte la actualización v37), no se abre el panel sin comprobarlo.
-      if (twofa.error) return json({ error: 'No se pudo comprobar la verificación en dos pasos. Intenta de nuevo.', code: '2fa-unknown' }, 503)
-      if (twofa.data?.enabled) {
-        const code = (req.headers.get('x-gosen-totp') || '').trim()
-        if (!code) return json({ error: 'Escribe el código de tu app de autenticación.', code: '2fa-required' }, 401)
-        const v = await neonRpc(env, bearer, 'gosen_2fa_verify', { p_code: code })
-        if (!v.data?.ok) {
-          return json({ error: v.data?.result === 'bloqueado' ? 'Demasiados intentos. Espera unos minutos.' : 'El código no es correcto.', code: '2fa-bad' }, 401)
-        }
-      }
+      // La verificación en dos pasos es solo de Superadmin (/api/sa/…): el panel de la iglesia no la pide,
+      // aunque la cuenta la tenga activa por ser también de Superadmin.
       // Con los documentos en vigor, el panel se usa tras aceptar términos y privacidad (se valida aquí).
       const consent = await consentState(env, bearer)
       // Si Neon no respondió (p. ej. al despertar), no se piden de nuevo las aceptaciones: es un error de conexión.
