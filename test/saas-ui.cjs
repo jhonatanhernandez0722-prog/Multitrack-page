@@ -179,7 +179,9 @@ app.whenReady().then(async () => {
     const a2 = await open('/admin')
     await a2.js(`localStorage.clear(); $('email').value = 'admin@alfa.co'; $('pass').value = 'x'; $('lbtn').click(); 0`)
     await a2.waitFor(`$('totpDialog').open`, 'pide el código')
-    ok(true, 'con la 2FA activa, al entrar el panel pide el código')
+    // El cuadro tiene que VERSE (si quedara dentro del panel oculto, bloquearía la página sin mostrarse).
+    const box = await a2.js(`(() => { const r = $('totpInput').getBoundingClientRect(); return { w: r.width, h: r.height, top: document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === $('totpInput') } })()`)
+    ok(box.w > 100 && box.h > 20 && box.top, `con la 2FA activa, al entrar el panel pide el código en un cuadro visible donde se puede escribir (${JSON.stringify(box)})`)
     await a2.js(`$('totpInput').value = '123456'; $('totpOk').click(); 0`)
     await a2.waitFor(`!$('panel').classList.contains('hide')`, 'entra con el código')
     ok(true, 'con el código correcto entra')
