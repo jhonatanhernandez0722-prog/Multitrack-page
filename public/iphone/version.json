@@ -8,6 +8,9 @@
       "items": [
         "Una canción ya preparada no vuelve a cargarse sola. Antes, si una pista tropezaba un instante al prepararse (memoria justa o el archivo ocupado), la canción se veía lista y enseguida volvía la barra de carga: se borraba y se descargaba entera otra vez. Ahora esa pista se reintenta en el equipo, sin descargar nada.",
         "Durante un servicio, las actualizaciones de la web no tocan la canción abierta ni la que sigue: se ponen al día cuando ya no están en uso. La limpieza de espacio tampoco toca la canción que se está abriendo.",
+        "Volver a elegir la canción que ya está lista (tocarla otra vez en la lista, «Iniciar servicio», ⏮ en la primera canción o elegirla en Canciones) ya no la prepara de nuevo: queda lista al instante, al principio.",
+        "Las canciones del servicio en curso son las últimas que se sueltan de la memoria: al volver a una anterior (repetir un coro, regresar) suena sin prepararse otra vez, si el equipo tiene memoria para tenerla.",
+        "«Permitir mensajes» (Automático / Sí / No) ahora es de cada cuenta, no del equipo: cada persona elige los suyos y valen en cualquier PC donde entre. Lo que elige una cuenta en el PC de la consola ya no cambia los de las demás.",
         "iPhone: las canciones grandes ya no cierran la app ni se quedan sin terminar de cargar. El audio se prepara de a una pista y siempre cabe en la memoria del teléfono; las pistas que son mono se guardan en mono. Las canciones normales suenan igual; solo las muy grandes se preparan a menor frecuencia para que no se cierren."
       ]
     },
