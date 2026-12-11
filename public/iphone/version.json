@@ -1,6 +1,29 @@
 {
-  "version": "0.43.0",
+  "version": "0.44.1",
   "notes": [
+    {
+      "version": "0.44.1",
+      "date": "2026-12-11",
+      "title": "Lo que ya está preparado no se vuelve a preparar",
+      "items": [
+        "Una canción ya preparada no vuelve a cargarse sola. Antes, si una pista tropezaba un instante al prepararse (memoria justa o el archivo ocupado), la canción se veía lista y enseguida volvía la barra de carga: se borraba y se descargaba entera otra vez. Ahora esa pista se reintenta en el equipo, sin descargar nada.",
+        "Durante un servicio, las actualizaciones de la web no tocan la canción abierta ni la que sigue: se ponen al día cuando ya no están en uso. La limpieza de espacio tampoco toca la canción que se está abriendo.",
+        "iPhone: las canciones grandes ya no cierran la app ni se quedan sin terminar de cargar. El audio se prepara de a una pista y siempre cabe en la memoria del teléfono; las pistas que son mono se guardan en mono. Las canciones normales suenan igual; solo las muy grandes se preparan a menor frecuencia para que no se cierren."
+      ]
+    },
+    {
+      "version": "0.44.0",
+      "date": "2026-12-09",
+      "title": "Señal estable a la consola y Multicanal automático",
+      "items": [
+        "Señal a la consola estable todo el servicio: un silencio en la canción (un final, un Fundido, el master en cero) ya no corta la salida directa. Antes, a los pocos segundos la app pasaba a la salida del sistema y los canales de la consola quedaban sin señal hasta reiniciarla.",
+        "Si el driver de la interfaz se cae o se traba (un reinicio del ASIO, un corte del USB), la app lo detecta y vuelve a abrir la conexión sola en uno o dos segundos, sin reiniciar. Si se desconecta la interfaz, una franja arriba lo avisa y la señal vuelve sola al reconectarla.",
+        "Multicanal automático: al conectar la consola (X-USB, X32, M32…), Multicanal se activa solo y prepara todos sus canales. Si alguien lo apaga a mano, se respeta. Se puede quitar en la tarjeta Multicanal.",
+        "«½ Volumen»: con el ½ puesto ya se pueden subir los faders (hasta arriba) y bajarlos, y el audio sigue lo que marcan. Las demás pistas siguen a la mitad y «Restaurar» funciona como siempre.",
+        "Aviso «Prender los focos» para el equipo de consola cuando la cuarta canción está por terminar (o al pasar a la quinta). Se puede quitar en Configuración, en este equipo.",
+        "Los mensajes de acompañamiento y las indicaciones resaltan más (barra de color, ícono en círculo y una barrita con el tiempo que les queda), sin tapar nada ni atrapar clics."
+      ]
+    },
     {
       "version": "0.43.0",
       "date": "2026-11-24",
