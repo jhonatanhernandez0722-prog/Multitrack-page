@@ -1,6 +1,16 @@
 {
-  "version": "0.44.2",
+  "version": "0.44.3",
   "notes": [
+    {
+      "version": "0.44.3",
+      "date": "2026-12-11",
+      "title": "Saltar por la lista sin que las canciones se vuelvan a preparar",
+      "items": [
+        "En una lista de reproducción o un servicio, saltar de una canción a otra (dar Play en la 3.ª y volver a la 1.ª, repetir una, ir y volver) ya no las prepara otra vez. Mientras suena una, las demás de la lista se preparan solas en segundo plano, y pasar a cualquiera es inmediato.",
+        "La app usa más de la memoria del computador para tener canciones preparadas (en un PC de 32 GB, unas 19 GB en vez de 8), siempre dejando memoria de sobra para el sistema y los demás programas.",
+        "Lo que se prepara una vez queda guardado en el equipo: si una canción ya no cabía en la memoria, o se cierra y se vuelve a abrir la app, se abre leyéndola ya preparada (unas 2 a 3 veces más rápido) en vez de prepararla desde cero. Ocupa como máximo 24 GB del disco y se borra solo lo que lleva más tiempo sin usarse."
+      ]
+    },
     {
       "version": "0.44.2",
       "date": "2026-12-11",
@@ -94,16 +104,6 @@
       "items": [
         "Los mensajes de acompañamiento saludan a la persona que está de verdad en la consola del servicio.",
         "Los mensajes nunca tapan botones, la onda ni las pistas."
-      ]
-    },
-    {
-      "version": "0.39.1",
-      "date": "2026-11-21",
-      "title": "Correcciones del equipo de consola",
-      "items": [
-        "Todos los mensajes llevan el nombre o apodo de quien opera.",
-        "Las personas sin correo ya se pueden elegir en los servicios.",
-        "El botón de Notas aparece aunque la base de datos se haya actualizado después de abrir la app."
       ]
     }
   ]
