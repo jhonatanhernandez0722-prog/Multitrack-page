@@ -1,6 +1,17 @@
 {
-  "version": "0.44.3",
+  "version": "0.44.4",
   "notes": [
+    {
+      "version": "0.44.4",
+      "date": "2026-12-12",
+      "title": "Las canciones del servicio de hoy, siempre listas",
+      "items": [
+        "Las canciones de los servicios de hoy tienen prioridad: la app las prepara sola por adelantado, sin tener que abrirlas ni empezar el servicio. Al abrirlas, ya están listas.",
+        "Para tenerlas listas, la app suelta de la memoria cualquier otra canción (también las de otra lista que se esté tocando). Las que no quepan en la memoria quedan preparadas en el equipo, y al abrirlas tampoco se preparan desde cero.",
+        "Cuando el equipo necesita espacio, lo último que se borra es lo de los servicios de hoy y de los próximos días; primero se va lo de servicios pasados y canciones que no se usan.",
+        "Si «Preparar la siguiente canción» está apagado en Configuración, no se prepara nada por adelantado."
+      ]
+    },
     {
       "version": "0.44.3",
       "date": "2026-12-11",
@@ -95,15 +106,6 @@
       "items": [
         "Activar Multicanal ya manda cada pista a su canal de la consola: abre sola la interfaz (X-USB) con sus 32 canales, sin «Activar» aparte.",
         "Consola más limpia: sin la tarjeta «Rutas de la señal»; el lado del PAD está en «Audio por USB» y el aviso de canales repetidos en Multicanal."
-      ]
-    },
-    {
-      "version": "0.39.2",
-      "date": "2026-11-21",
-      "title": "Mensajes para quien está en consola",
-      "items": [
-        "Los mensajes de acompañamiento saludan a la persona que está de verdad en la consola del servicio.",
-        "Los mensajes nunca tapan botones, la onda ni las pistas."
       ]
     }
   ]
