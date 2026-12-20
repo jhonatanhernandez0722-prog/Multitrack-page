@@ -1,6 +1,25 @@
 {
-  "version": "0.44.4",
+  "version": "0.45.0",
   "notes": [
+    {
+      "version": "0.45.0",
+      "date": "2026-12-19",
+      "title": "ProPresenter, fondos de Holyrics y pistas que siguen a la batería",
+      "items": [
+        "Las diapositivas ya no se corren una: la numeración de Gosen y la de Holyrics coinciden (la portada de la canción ya no cuenta como la primera).",
+        "El espacio de diapositivas se abre en una ventana grande que puedes mover y agrandar, con el botón Guardar siempre a la vista. Las diapositivas cambian más a tiempo con la música, y si hace falta puedes adelantarlas o atrasarlas unos milisegundos en Configuración.",
+        "Al vincular una canción, la búsqueda la encuentra aunque el nombre esté escrito distinto, sin tildes, con otros espacios o solo con una parte. La más parecida aparece primero.",
+        "Ahora puedes usar ProPresenter en vez de Holyrics: elígelo en Configuración. Cada programa tiene su propia conexión y sus propios vínculos, y Holyrics sigue igual que siempre.",
+        "Nuevo en Holyrics: cada canción puede ir cambiando los fondos durante la canción. Tú eliges cuáles usar, cada cuántos segundos y si van en orden o al azar.",
+        "El token de Holyrics tiene un ojito para verlo u ocultarlo.",
+        "Cada mezcla recuerda su tono, su tempo y sus opciones. Al volver a ella se recupera todo, también después de cerrar la app.",
+        "Si pides otra parte mientras suena un verso, la app espera a que termine el verso y entra a tiempo con el compás, sin cortes.",
+        "En Servicios, cada servicio (también los pasados) tiene los botones «Ver», con sus canciones, y «Servidores», con quiénes sirven.",
+        "Las cuentas del equipo se ven ahora en una ventana propia, con búsqueda y filtros.",
+        "Más consolas: se reconoce la interfaz USB de Wing, X Air, M Air, Allen & Heath, Yamaha, Soundcraft, PreSonus, Mackie, Zoom, Tascam, DiGiCo, Dante y SoundGrid, y se abre con todos sus canales en Multicanal. Las X Air y M Air también se pueden manejar por red.",
+        "Nuevo: «Sincronizar instrumentos» en el editor de la canción. Eliges una pista maestra (por ejemplo, la batería) y las demás siguen su pulso aunque acelere o frene, sin cambiar su tono. El archivo original no se toca y puedes apagarlo cuando quieras."
+      ]
+    },
     {
       "version": "0.44.4",
       "date": "2026-12-12",
@@ -97,15 +116,6 @@
         "Al abrir una versión nueva, la app muestra lo que trae (como esta ventana).",
         "En Configuración › Versión de Gosen se ve la versión instalada y se puede buscar una nueva.",
         "La página de Gosen tiene arriba los botones para descargar la app en Windows, Mac, Android y iPhone."
-      ]
-    },
-    {
-      "version": "0.39.3",
-      "date": "2026-11-21",
-      "title": "Multicanal en un solo paso",
-      "items": [
-        "Activar Multicanal ya manda cada pista a su canal de la consola: abre sola la interfaz (X-USB) con sus 32 canales, sin «Activar» aparte.",
-        "Consola más limpia: sin la tarjeta «Rutas de la señal»; el lado del PAD está en «Audio por USB» y el aviso de canales repetidos en Multicanal."
       ]
     }
   ]
