@@ -53,6 +53,13 @@
   .btn:disabled { opacity: 0.5; cursor: default; }
   .input, select.input, textarea.input { width: 100%; min-height: 38px; padding: 8px 10px; border-radius: var(--radius); border: 1px solid var(--line-strong); background: var(--panel-2); color: var(--text); font: 14px var(--font); }
   textarea.input { min-height: 70px; resize: vertical; }
+  /* Contraseña con ojo (como en admin): tachado = oculta; al tocarlo se ve lo escrito. */
+  .pass-wrap { position: relative; }
+  .pass-wrap .input { padding-right: 44px; }
+  .pass-eye { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--text-2); cursor: pointer; }
+  .pass-eye:hover { color: var(--text); background: var(--panel-3); }
+  .pass-eye svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .pass-eye[aria-pressed='true'] .eye-slash { display: none; }
   .input:focus { outline: 2px solid var(--accent); outline-offset: 0; }
   label.lbl { display: block; font: 600 12px var(--font-label); letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-3); margin-bottom: 4px; }
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
@@ -123,7 +130,15 @@
     <img src="/logo.png" alt="" />
     <h1>GOSEN <span>SUPERADMIN</span></h1>
     <div><label class="lbl" for="email">Correo</label><input id="email" class="input" type="email" autocomplete="email" required /></div>
-    <div><label class="lbl" for="pass">Contraseña</label><input id="pass" class="input" type="password" autocomplete="current-password" required /></div>
+    <div>
+      <label class="lbl" for="pass">Contraseña</label>
+      <div class="pass-wrap">
+        <input id="pass" class="input" type="password" autocomplete="current-password" required />
+        <button id="passEye" class="pass-eye" type="button" aria-pressed="false" aria-label="Mostrar la contraseña" title="Mostrar la contraseña">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /><path class="eye-slash" d="M4 4l16 16" /></svg>
+        </button>
+      </div>
+    </div>
     <div id="lerr" class="alert error hide" role="alert"></div>
     <button id="lbtn" class="btn primary" type="submit">Entrar</button>
     <p class="muted small" style="margin: 0; text-align: center">Después te pediremos el código de tu app de autenticación (obligatorio).</p>
@@ -423,6 +438,15 @@
 ;(function () {
   'use strict'
   const $ = (id) => document.getElementById(id)
+  // Ver u ocultar la contraseña del inicio de sesión.
+  $('passEye').onclick = () => {
+    const show = $('pass').type === 'password'
+    $('pass').type = show ? 'text' : 'password'
+    $('passEye').setAttribute('aria-pressed', String(show))
+    const label = show ? 'Ocultar la contraseña' : 'Mostrar la contraseña'
+    $('passEye').setAttribute('aria-label', label)
+    $('passEye').title = label
+  }
   const enc = encodeURIComponent
   const KEY = 'gosen.sa.session'
   const STATES = { interna: 'Interna', activa: 'Activa', gracia: 'En gracia', vencida: 'Vencida', sin_suscripcion: 'Sin pago', suspendida: 'Suspendida', archivada: 'Archivada', prueba: 'En prueba', prueba_vencida: 'Prueba vencida' }
