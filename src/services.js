@@ -104,14 +104,62 @@ async function readService(bucket, id, prefix = SERVICES) {
   }
 }
 
+/**
+ * Historial (v0.46): antes de cambiar o borrar un servicio se guarda la versión anterior en
+ * `system/service-history/<carpeta del servicio><id>/<ms>.json` (las últimas HISTORY_KEEP). Está bajo
+ * `system/`, que la API no deja leer a nadie: sirve para recuperar a mano un servicio que perdió canciones.
+ */
+export const SERVICE_HISTORY = 'system/service-history/'
+const HISTORY_KEEP = 20
+
+async function keepHistory(bucket, prefix, id, previous) {
+  const base = `${SERVICE_HISTORY}${prefix}${id}/`
+  // Hora (para el orden) + un sufijo único: dos guardados en el mismo milisegundo no se pisan.
+  const name = `${String(Date.now()).padStart(15, '0')}-${crypto.randomUUID().slice(0, 8)}`
+  await bucket.put(`${base}${name}.json`, JSON.stringify(previous), { httpMetadata: { contentType: 'application/json' } })
+  const keys = []
+  let cursor
+  do {
+    const page = await bucket.list({ prefix: base, cursor })
+    keys.push(...page.objects.map((o) => o.key))
+    cursor = page.truncated ? page.cursor : undefined
+  } while (cursor)
+  keys.sort()
+  if (keys.length > HISTORY_KEEP) await bucket.delete(keys.slice(0, keys.length - HISTORY_KEEP))
+}
+
+/** Versiones guardadas de un servicio (la más nueva primero). */
+export async function serviceHistory(bucket, id, prefix = SERVICES) {
+  const base = `${SERVICE_HISTORY}${prefix}${id}/`
+  const out = []
+  let cursor
+  do {
+    const page = await bucket.list({ prefix: base, cursor })
+    for (const o of page.objects) {
+      const obj = await bucket.get(o.key)
+      if (!obj) continue
+      try {
+        out.push(JSON.parse(await obj.text()))
+      } catch {
+        // dañado: se ignora
+      }
+    }
+    cursor = page.truncated ? page.cursor : undefined
+  } while (cursor)
+  return out.reverse()
+}
+
 /** Guarda el servicio. Si en la nube hay uno más nuevo, no lo pisa: devuelve { conflict: actual }. */
 export async function putService(bucket, doc, prefix = SERVICES) {
   const current = await readService(bucket, doc.id, prefix)
   if (current && Date.parse(current.updatedAt) > Date.parse(doc.updatedAt)) return { conflict: current }
+  if (current) await keepHistory(bucket, prefix, doc.id, current).catch((err) => console.log(`historial del servicio ${doc.id}: ${err?.message || err}`))
   await bucket.put(`${prefix}${doc.id}.json`, JSON.stringify(doc), { httpMetadata: { contentType: 'application/json' } })
   return { service: doc }
 }
 
 export async function deleteService(bucket, id, prefix = SERVICES) {
+  const current = await readService(bucket, id, prefix)
+  if (current) await keepHistory(bucket, prefix, id, current).catch((err) => console.log(`historial del servicio ${id}: ${err?.message || err}`))
   await bucket.delete(`${prefix}${id}.json`)
 }

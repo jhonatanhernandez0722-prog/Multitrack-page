@@ -13,6 +13,7 @@ import worker from '../src/index.js'
 import { relay } from '../src/live.js'
 import { REHEARSAL_TTL_MS, RehearsalRoom, rehearsalMessage } from '../src/rehearsal.js'
 import { CATEGORIES } from '../src/catalog.js'
+import { SERVICE_HISTORY, serviceHistory } from '../src/services.js'
 
 let failures = 0
 const ok = (cond, msg) => {
@@ -378,10 +379,17 @@ console.log('\nServicios compartidos (los ve todo el equipo, los gestiona el adm
   const conflict = await old.json()
   ok(old.status === 409 && conflict.current.name === 'Servicio de oración', 'un cambio más viejo no pisa al más nuevo (409 con la versión actual)')
   ok((await call('PUT', `/api/services/${id}`, { body: { ...body, name: '' } })).status === 400 && (await call('PUT', '/api/services/x%20y', { body })).status === 400, 'sin nombre o con un id raro se rechaza')
+  // v0.46: historial de versiones (para recuperar un servicio que perdió canciones).
+  const shorter = await call('PUT', `/api/services/${id}`, { body: { ...body, items: [], updatedAt: '2026-11-12T11:00:00.000Z' } })
+  ok(shorter.ok, 'el admin guarda el servicio sin canciones')
+  const hist = await serviceHistory(env.TRACKS, id)
+  ok(hist.length === 1 && hist[0].items.length === 1 && hist[0].items[0].cloudKey === '1-Eres.zip', 'la versión anterior (con sus canciones) queda en el historial')
   const tracks = await getJson('/api/tracks')
-  ok(!tracks.some((t) => t.key.startsWith('services/')), 'los servicios no aparecen como canciones')
+  ok(!tracks.some((t) => t.key.startsWith('services/') || t.key.startsWith('system/')), 'los servicios y su historial no aparecen como canciones')
+  ok((await call('GET', `/api/file/${encodeURIComponent(SERVICE_HISTORY + 'services/' + id + '/x.json')}`)).status === 404, 'el historial no se puede descargar')
   await call('DELETE', `/api/services/${id}`)
   ok((await (await call('GET', '/api/services')).json()).length === 0, 'el admin lo borra y desaparece para todos')
+  ok((await serviceHistory(env.TRACKS, id)).length === 2, 'al borrarlo, su última versión también queda en el historial')
 }
 
 console.log('\nLetra y acordes (la ven todos, la edita el admin)')
