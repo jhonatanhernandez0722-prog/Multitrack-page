@@ -1,6 +1,19 @@
 {
-  "version": "0.45.0",
+  "version": "0.46.0",
   "notes": [
+    {
+      "version": "0.46.0",
+      "date": "2026-12-28",
+      "title": "Las canciones ya no se pierden, avisos de luces a tu gusto y barras más pequeñas",
+      "items": [
+        "Las canciones ya no desaparecen de la biblioteca ni de los servicios. Si la nube deja de mostrar una canción por un tiempo (por ejemplo, al entrar con otra cuenta en el mismo equipo), la canción se guarda oculta, sin borrar nada. Cuando vuelve, aparece igual que antes, con su configuración y en su lugar en los servicios.",
+        "Las listas y los servicios ya no se vacían. Si a un equipo le falta una canción, esta conserva su lugar y su nombre y dice «no está en este equipo». Antes se quitaba, la lista podía quedar vacía y, al guardarla el administrador, quedaba así para todos. Cuando la canción llega al equipo, se vuelve a enlazar sola. Si el administrador puso su copia local de una canción que también está en la nube, los demás equipos la reconocen.",
+        "En el celular y el iPhone, las canciones de los servicios conservan su fundido, su transición y sus puntos de inicio y fin.",
+        "El aviso de luces se dice como prefieras: «Apaga las luces», «Atenúa las luces», «Baja las luces», «Desvanece las luces» y más, al llegar a la tercera canción. Para el final de la cuarta puedes elegir «Prender los focos», «Enciende las luces» o «Sube las luces». Se elige en Configuración, en cada equipo, y la app reconoce estas frases también cuando las escribe la iglesia.",
+        "Las barras de las pistas son mucho más pequeñas y conservan el diseño de siempre. En una laptop caben unas 15 por fila, así que se ven casi todas sin desplazarse. M, S y L / L+R / R siguen en cada pista, y MUTE y SOLO se ven como antes (rojo y dorado).",
+        "Arriba, el Click y el Master son la misma barra que las pistas, acostada y con su propio color (gris y naranja), y los botones del reproductor quedan alineados en columnas."
+      ]
+    },
     {
       "version": "0.45.0",
       "date": "2026-12-19",
@@ -105,17 +118,6 @@
         "Una pista silenciada (MUTE) se ve a simple vista: su barra de volumen se pone roja, con el ícono de silencio. La que está en SOLO tiene borde dorado.",
         "Cuentas más estables: con un token vencido (por ejemplo, el PC con la hora atrasada) o si Neon tarda en despertar, la app pide otro y reintenta sola. Ya no muestra «Solo el administrador…» ni «falta actualizar la base de datos» sin motivo.",
         "Integrantes: botón «Reintentar» si Neon no responde, y los cambios de rol se ven sin cerrar la app."
-      ]
-    },
-    {
-      "version": "0.40.0",
-      "date": "2026-11-21",
-      "title": "Actualizaciones desde la app",
-      "items": [
-        "Cuando haya una versión nueva, aparece «Actualizar» en el menú: con un toque se descarga, se instala y la app se vuelve a abrir sola.",
-        "Al abrir una versión nueva, la app muestra lo que trae (como esta ventana).",
-        "En Configuración › Versión de Gosen se ve la versión instalada y se puede buscar una nueva.",
-        "La página de Gosen tiene arriba los botones para descargar la app en Windows, Mac, Android y iPhone."
       ]
     }
   ]
