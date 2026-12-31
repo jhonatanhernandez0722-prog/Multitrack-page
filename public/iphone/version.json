@@ -1,6 +1,21 @@
 {
-  "version": "0.46.0",
+  "version": "0.46.1",
   "notes": [
+    {
+      "version": "0.46.1",
+      "date": "2026-12-31",
+      "title": "La app se acomoda al celular y a la tableta",
+      "items": [
+        "En el celular y la tableta todas las pantallas caben completas, de pie y acostadas: ya no se corren hacia un lado ni quedan botones o textos cortados.",
+        "El reproductor se reorganiza según la pantalla: arriba la canción y los controles, después las secciones y las pistas, y al final las listas. En una tableta acostada, las listas quedan al lado.",
+        "Botones más cómodos para el dedo: transporte, velocidad, tono, volúmenes, M, S y L / L+R / R.",
+        "La letra con acordes se acomoda al ancho del teléfono, con cada acorde sobre su sílaba.",
+        "Las ventanas (cuentas, servicios, guardar mezcla, novedades) se ajustan a la pantalla y sus botones quedan siempre a la vista.",
+        "Al tocar un servicio, una lista o una mezcla en el celular, la pantalla baja sola hasta lo que abriste.",
+        "Si una canción no se puede cargar en el celular, el aviso y el botón «Reintentar» salen arriba.",
+        "En el computador no cambia nada: el diseño y las funciones son los de siempre."
+      ]
+    },
     {
       "version": "0.46.0",
       "date": "2026-12-28",
@@ -107,17 +122,6 @@
         "«Apagar las luces» sale solo al llegar a la canción 3: ya no al final de la 2 ni repetida.",
         "SOLO: la barra de la pista se rellena de dorado, con un ícono de audífonos. Las pistas que no suenan por un SOLO o un Fundido conservan su color (ya no se ven grises).",
         "SOLO en varias pistas: suenan todas las que tengan SOLO, aunque alguna estuviera en MUTE."
-      ]
-    },
-    {
-      "version": "0.41.0",
-      "date": "2026-11-22",
-      "title": "Volumen parejo, MUTE a la vista y cuentas estables",
-      "items": [
-        "Cada canción tiene su propio Master. Fundido, ½ Volumen e Intensidad ya no pasan a la canción siguiente: eran la causa de que los músicos a veces oyeran muy bajo en los audífonos.",
-        "Una pista silenciada (MUTE) se ve a simple vista: su barra de volumen se pone roja, con el ícono de silencio. La que está en SOLO tiene borde dorado.",
-        "Cuentas más estables: con un token vencido (por ejemplo, el PC con la hora atrasada) o si Neon tarda en despertar, la app pide otro y reintenta sola. Ya no muestra «Solo el administrador…» ni «falta actualizar la base de datos» sin motivo.",
-        "Integrantes: botón «Reintentar» si Neon no responde, y los cambios de rol se ven sin cerrar la app."
       ]
     }
   ]
